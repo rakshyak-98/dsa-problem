@@ -55,7 +55,7 @@ a value also accepts the --option=value form.
       --solution[=KIND]    show the matching solution file (KIND: reflex)
       --run[=KIND]         grade drill functions and log the result
                              (KIND: reflex or leetcode)
-      --reset              restore today's reflex drill to its blank template
+      --reset[=TOPIC]      restore today's (or TOPIC's) reflex drill to its blank template
       --catalog            list every drill in the active track
 
 Writing track (dsa / write):
@@ -167,7 +167,11 @@ func runUnified(root string, opts dailyOptions) int {
 	// --reset rewrites today's drill file, so it skips the daily header and
 	// goes straight to the writing module.
 	if opts.reset {
-		return runModule(root, "study_play", []string{"--reset"}, true)
+		resetArgs := []string{"--reset"}
+		if opts.resetTopic != "" {
+			resetArgs = append(resetArgs, opts.resetTopic)
+		}
+		return runModule(root, "study_play", resetArgs, true)
 	}
 
 	// LeetCode cards live in study_leetcode whichever track is active.

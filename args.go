@@ -70,13 +70,25 @@ func parseRunSide(s string) string {
 	}
 }
 
+// runTopics are topic words accepted after --run; study_play maps them to a
+// drill file (keep in step with topicFiles in bin/study_play/args.go).
+var runTopics = map[string]bool{
+	"array": true, "arrays": true, "hash": true, "hashing": true,
+	"map": true, "maps": true, "pointers": true, "two-pointers": true,
+	"window": true, "binary": true, "binary-search": true, "search": true,
+	"tree": true, "trees": true, "stack": true, "stacks": true,
+	"dp": true, "graph": true, "graphs": true,
+}
+
+func isRunTopic(s string) bool { return runTopics[strings.ToLower(s)] }
+
 func isRunTarget(s string) bool {
-	return s == "leetcode" || isDrillKind(s)
+	return s == "leetcode" || isDrillKind(s) || isRunTopic(s)
 }
 
 func hasRunKind(passArgs []string) bool {
 	for i, a := range passArgs {
-		if a == "--run" && i+1 < len(passArgs) && isDrillKind(passArgs[i+1]) {
+		if a == "--run" && i+1 < len(passArgs) && (isDrillKind(passArgs[i+1]) || isRunTopic(passArgs[i+1])) {
 			return true
 		}
 	}
@@ -111,6 +123,7 @@ type dailyOptions struct {
 	listTracks      bool
 	catalog         bool
 	reset           bool
+	resetTopic      string
 	drillKind       string
 	drillMissing    bool
 	drillUnknown    string
@@ -180,6 +193,10 @@ func parseDailyArgs(args []string) dailyOptions {
 			opts.passArgs = append(opts.passArgs, "--solution", kind)
 		case a == "--reset":
 			opts.reset = true
+			if i+1 < len(args) && isRunTopic(args[i+1]) {
+				i++
+				opts.resetTopic = args[i]
+			}
 		case a == "--run":
 			opts.run = true
 			opts.passArgs = append(opts.passArgs, a)
@@ -190,7 +207,7 @@ func parseDailyArgs(args []string) dailyOptions {
 				} else {
 					opts.runSide = "leetcode"
 				}
-			} else if i+1 < len(args) && isDrillKind(args[i+1]) {
+			} else if i+1 < len(args) && (isDrillKind(args[i+1]) || isRunTopic(args[i+1])) {
 				i++
 				opts.passArgs = append(opts.passArgs, args[i])
 			}

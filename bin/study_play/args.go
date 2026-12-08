@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"strings"
 )
 
 const playProg = "study_play"
@@ -29,6 +30,36 @@ func isRunKind(s string) bool {
 	return s == "reflex"
 }
 
+// topicFiles maps a topic word to the drill file it runs, so any day's
+// drill can be graded: --run array, --run map, --run tree, --run graph.
+var topicFiles = map[string]string{
+	"array": "01_arrays_reflex", "arrays": "01_arrays_reflex",
+	"hash": "02_hashing_reflex", "hashing": "02_hashing_reflex",
+	"map": "02_hashing_reflex", "maps": "02_hashing_reflex",
+	"pointers": "03_two_pointers_reflex", "two-pointers": "03_two_pointers_reflex",
+	"window": "03_two_pointers_reflex",
+	"binary": "04_binary_search_reflex", "binary-search": "04_binary_search_reflex",
+	"search": "04_binary_search_reflex",
+	"tree":   "05_trees_stacks_reflex", "trees": "05_trees_stacks_reflex",
+	"stack": "05_trees_stacks_reflex", "stacks": "05_trees_stacks_reflex",
+	"dp":    "06_dp_reflex",
+	"graph": "07_graphs_reflex", "graphs": "07_graphs_reflex",
+}
+
+// topicDrill returns the drill a topic word names.
+func topicDrill(s string) (drill, bool) {
+	file, ok := topicFiles[strings.ToLower(s)]
+	if !ok {
+		return drill{}, false
+	}
+	for _, d := range drills {
+		if d.file == file {
+			return d, true
+		}
+	}
+	return drill{}, false
+}
+
 func isDrillKind(s string) bool {
 	return isRunKind(s)
 }
@@ -49,6 +80,8 @@ option also accepts the --option=value form.
       --solution=KIND   show the solution file path (KIND: reflex)
       --run[=KIND]      grade drill functions and log the result
                           reflex  today's specialty tests (the default)
+                          TOPIC   any day's drill: array, map, two-pointers,
+                                  binary-search, tree, dp, graph
                         each function's test runs on its own, so a blank
                         stub shows as todo instead of failing the rest
       --fn=A,B          blank just these functions (any drill file);
@@ -69,7 +102,8 @@ Small skills (the SMALL SKILLS block of the daily plan):
 
 Maintenance:
       --setup           scaffold every drill from the blank templates
-      --reset           reset today's drill to its blank template
+      --reset[=TOPIC]   reset today's drill (or TOPIC's, e.g. tree) to its
+                        blank template
 
 Exit status: 0 success, 1 a drill failed, 2 a command-line usage error.
 `)
@@ -99,6 +133,7 @@ type playOpts struct {
 	drillKind    string // "reflex" | ""
 	solutionKind string // "reflex" | ""
 	runMode      string // "reflex" | "all" | ""
+	runTopic     string // topic word after --run, e.g. "array"
 	show         bool
 	problems     bool
 	catalog      bool
@@ -107,6 +142,7 @@ type playOpts struct {
 	got          string
 	setup        bool
 	reset        bool
+	resetTopic   string // topic word after --reset, e.g. "tree"
 	fns          string // --fn value, comma-separated
 	hint         string // --hint value, comma-separated
 	recognize    bool
@@ -164,6 +200,12 @@ func parsePlay(args []string) (opts playOpts, ctl gnuCtl, parseErr bool) {
 			opts.setup = true
 		case "--reset":
 			opts.reset = true
+			if i+1 < len(norm) {
+				if _, ok := topicDrill(norm[i+1]); ok {
+					i++
+					opts.resetTopic = norm[i]
+				}
+			}
 		case "--drill":
 			kind, ok := takeKind(norm, &i)
 			if !ok {
@@ -190,6 +232,14 @@ func parsePlay(args []string) (opts playOpts, ctl gnuCtl, parseErr bool) {
 			if i+1 < len(norm) && isRunKind(norm[i+1]) {
 				i++
 				opts.runMode = norm[i]
+			} else if i+1 < len(norm) {
+				if _, ok := topicDrill(norm[i+1]); ok {
+					i++
+					opts.runMode = "topic"
+					opts.runTopic = norm[i]
+				} else {
+					opts.runMode = "all"
+				}
 			} else {
 				opts.runMode = "all"
 			}

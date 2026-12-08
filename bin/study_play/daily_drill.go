@@ -332,11 +332,24 @@ func main() {
 		return
 	}
 	if opts.reset {
-		if err := resetTodayDrill(today, drillPath); err != nil {
+		target, path := today, drillPath
+		if opts.resetTopic != "" {
+			target, _ = topicDrill(opts.resetTopic)
+			_, path = resolvePlayPaths(root, target.file)
+		}
+		if err := resetTodayDrill(target, path); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
-		stampStarted(repoRoot, today.functions, time.Now())
+		stampStarted(repoRoot, target.functions, time.Now())
+		return
+	}
+
+	if runMode == "topic" {
+		d, _ := topicDrill(opts.runTopic)
+		if !gradeAndLog(repoRoot, d.functions) {
+			os.Exit(1)
+		}
 		return
 	}
 
